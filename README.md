@@ -30,18 +30,25 @@ redefine Agent, Session, Interaction, Memory, Task, Model, Tool, or Event.
 * planned — not implemented in the foundation PR
 ```
 
+## Versioning
+
+FlossWare projects use **X.Y** versions only (no `X.Y.Z`, no `-SNAPSHOT`), as enforced by
+[`build-tools`](https://github.com/FlossWare/build-tools).
+
+This project is **1.0**. It depends on the released artifact `org.flossware:flossware-agent:1.0`
+from the FlossWare PackageCloud repository.
+
 ## Build
 
-Requires JDK 21+ and a locally installed `flossware-agent` (`mvn install` in that repo)
-until the library is published to a shared Maven repository.
+Requires JDK 21+.
 
 ```bash
-# from flossware-agent
-mvn install
-
-# from flossware-agent-platform
-mvn test
+mvn clean verify
 ```
+
+Dependencies resolve from [PackageCloud FlossWare Java](https://packagecloud.io/flossware/java)
+(`https://packagecloud.io/flossware/java/maven2/`). A clean checkout must **not** require
+installing a sibling `flossware-agent` workspace.
 
 ## Package layout
 
@@ -55,5 +62,5 @@ org.flossware.agent.platform
 
 ## Status
 
-Foundation phase: project structure, dependency on `flossware-agent`, runtime
+Foundation phase: project structure, dependency on released `flossware-agent`, runtime
 boundary, adapter package markers, and tests. See GitHub issues for next steps.

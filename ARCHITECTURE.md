@@ -20,6 +20,15 @@ platform.runtime (AgentRuntime, PlatformServices)
 platform.adapter.* (future implementations of those ports)
 ```
 
+## Versioning and dependency resolution
+
+Per [FlossWare build-tools](https://github.com/FlossWare/build-tools):
+
+- Project version is **X.Y** only (this project: `1.0`).
+- No `-SNAPSHOT` project versions or dependencies.
+- `flossware-agent` is consumed as `org.flossware:flossware-agent:1.0` from
+  `https://packagecloud.io/flossware/java/maven2/`.
+
 ## What belongs where
 
 | Concern | Repository |
