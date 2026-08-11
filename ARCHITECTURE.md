@@ -2,70 +2,66 @@
 
 ## System boundary
 
-`flossware-agent-platform` is the persistent runtime platform. It consumes the contracts defined by `flossware-agent` and provides concrete services and adapters.
-
-## Major boundaries
+`flossware-agent-platform` is the persistent runtime platform. It **consumes** the
+domain model and ports defined by [`flossware-agent`](https://github.com/FlossWare/flossware-agent)
+and must not redefine them.
 
 ```text
-Clients
-  │
-  ├── REST
-  └── MCP
-       │
-       ▼
-API / integration layer
-       │
-       ▼
-Application services
-       │
- ┌─────┼────────┬────────┐
- ▼     ▼        ▼        ▼
-session memory   task   agent/model
- │     │        │        │
- └─────┴────────┴────────┘
-              │
-              ▼
-            ports
-              │
-      ┌───────┼────────┐
-      ▼       ▼        ▼
- PostgreSQL  Redis   OrientDB
+Clients (future REST / MCP)
+        |
+        v
+platform.runtime (AgentRuntime, PlatformServices)
+        |
+        ├── uses domain types (Agent, Session, Interaction, …)
+        ├── uses domain ports (repositories, ModelProvider, ToolExecutor, EventPublisher)
+        └── context.ContextAssembler → domain Context
+        |
+        v
+platform.adapter.* (future implementations of those ports)
 ```
+
+## What belongs where
+
+| Concern | Repository |
+| --- | --- |
+| Domain entities, value objects, lifecycle, ports | `flossware-agent` |
+| Runtime orchestration boundary | this platform |
+| Context assembly strategy | this platform |
+| Persistence (PostgreSQL, …) | `platform.adapter.persistence` |
+| Model providers (Anthropic, OpenAI, …) | `platform.adapter.model` |
+| Tool execution | `platform.adapter.tool` |
+| Event transport | `platform.adapter.event` |
+| MCP integration | `platform.adapter.mcp` |
+| REST / OpenAPI | future (issue #4) |
+
+See also the domain library [ARCHITECTURE.md](https://github.com/FlossWare/flossware-agent/blob/main/ARCHITECTURE.md).
+
+## Dependency direction
+
+Dependencies point **inward** toward domain contracts:
+
+1. Adapters implement `org.flossware.agent.port.*`.
+2. Runtime depends on ports and domain types, not on adapter implementations.
+3. Domain library has zero dependency on this platform.
+
+## Runtime coordination (target flow)
+
+```text
+Session → Interaction → Context → ModelProvider → ToolExecutor → DomainEvents → persistence
+```
+
+The foundation provides session/interaction lifecycle coordination and context
+assembly. Model/tool turn execution is deferred.
 
 ## Principles
 
-### REST is the external service contract
-
-Platform capabilities that need remote access are exposed through stable REST APIs. OpenAPI is the source of truth for the HTTP contract.
-
-### MCP is an integration boundary
-
-MCP provides agent/tool/resource integration. MCP-specific concerns stay at the integration boundary and do not leak into the core domain library.
-
-### Databases are implementations
-
-PostgreSQL, pgvector, OrientDB, and other databases are adapters. The domain model does not depend on a specific database.
-
-### Redis is an implementation
-
-Redis may provide queues, caching, coordination, or transient state where appropriate. The architecture does not require Redis.
-
-### Event-driven where useful
-
-Durable state changes should produce domain/application events where asynchronous processing is beneficial. Event transport and delivery guarantees must be explicit.
-
-### Persistent sessions are first-class
-
-The platform owns durable sessions and interactions so a client can disconnect and later resume without losing state.
-
-### Memory is distinct from history
-
-Raw interaction history is preserved separately from durable memories derived from interactions. Memory provenance must point back to its source context.
-
-### Polyglot by boundary
-
-Different languages may be used where they provide a meaningful advantage. REST, event contracts, and other explicit interfaces provide the interoperability boundary.
+- Do not mutate domain objects in place; use domain transition methods.
+- Do not bypass repository ports.
+- Do not introduce a second domain model.
+- Infrastructure SDKs stay in adapter packages only.
+- Databases, Redis, and MCP are implementations, not architectural requirements.
 
 ## Initial deployment
 
-`aio-01` is the first deployment target. Deployment-specific configuration belongs under deployment/configuration and must not become part of the domain contract.
+`aio-01` is the first deployment target. Deployment configuration must not leak
+into domain contracts.
