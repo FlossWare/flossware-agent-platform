@@ -68,9 +68,9 @@ class DefaultAgentRuntimeTest {
     }
 
     @Test
-    void openSessionRejectsRetiredAgent() {
+    void openSessionRejectsArchivedAgent() {
         Agent agent = runtime.registerAgent("a", "d");
-        agents.save(agent.retire());
+        agents.save(agent.archive());
         assertThrows(IllegalStateException.class, () -> runtime.openSession(agent.id()));
     }
 
@@ -130,7 +130,7 @@ class DefaultAgentRuntimeTest {
     }
 
     @Test
-    void completeIsIdempotentFailureOnAlreadyCompleted() {
+    void completeRejectsAlreadyCompletedInteraction() {
         Interaction interaction = openStartedInteraction();
         runtime.completeInteraction(interaction.id());
         assertThrows(IllegalStateException.class,
