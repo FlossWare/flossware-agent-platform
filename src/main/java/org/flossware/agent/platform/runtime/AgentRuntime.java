@@ -2,6 +2,7 @@ package org.flossware.agent.platform.runtime;
 
 import org.flossware.agent.domain.agent.Agent;
 import org.flossware.agent.domain.id.Identifiers.AgentId;
+import org.flossware.agent.domain.id.Identifiers.InteractionId;
 import org.flossware.agent.domain.id.Identifiers.SessionId;
 import org.flossware.agent.domain.interaction.Interaction;
 import org.flossware.agent.domain.message.Message;
@@ -10,13 +11,14 @@ import org.flossware.agent.domain.session.Session;
 /**
  * Minimal orchestration boundary for durable session/interaction work.
  * Implementations coordinate domain ports without embedding infrastructure.
- * A full model/tool execution loop is intentionally not required of this interface yet.
+ * A full model/tool execution loop is intentionally not part of this interface yet.
  */
 public interface AgentRuntime {
+
     /** Creates an agent definition and persists it. */
     Agent registerAgent(String name, String description);
 
-    /** Opens a new session for an existing agent and activates it. */
+    /** Opens a new session for an existing usable agent and activates it. */
     Session openSession(AgentId agentId);
 
     /** Loads a session by id; does not change state. */
@@ -26,11 +28,14 @@ public interface AgentRuntime {
     Interaction beginInteraction(SessionId sessionId);
 
     /**
-     * Appends a user message to a started interaction and persists the interaction.
-     * Does not invoke a model provider; that belongs to a later turn-execution API.
+     * Loads the interaction, appends a user message, and persists the result.
+     * Does not invoke a model provider.
      */
-    Interaction appendUserMessage(SessionId sessionId, Interaction interaction, Message userMessage);
+    Interaction appendUserMessage(InteractionId interactionId, Message userMessage);
 
-    /** Completes an interaction and persists the result. */
-    Interaction completeInteraction(Interaction interaction);
+    /**
+     * Loads the interaction, completes it via domain lifecycle rules, and persists it.
+     * Validates that the owning session still exists.
+     */
+    Interaction completeInteraction(InteractionId interactionId);
 }

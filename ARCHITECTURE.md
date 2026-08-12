@@ -13,11 +13,11 @@ Clients (future REST / MCP)
 platform.runtime (AgentRuntime, PlatformServices)
         |
         ├── uses domain types (Agent, Session, Interaction, …)
-        ├── uses domain ports (repositories, ModelProvider, ToolExecutor, EventPublisher)
+        ├── uses domain ports required by implemented behavior
         └── context.ContextAssembler → domain Context
         |
         v
-platform.adapter.* (future implementations of those ports)
+platform.adapter.* (future implementations of domain ports)
 ```
 
 ## Versioning and dependency resolution
@@ -36,39 +36,36 @@ Per [FlossWare build-tools](https://github.com/FlossWare/build-tools):
 | Domain entities, value objects, lifecycle, ports | `flossware-agent` |
 | Runtime orchestration boundary | this platform |
 | Context assembly strategy | this platform |
-| Persistence (PostgreSQL, …) | `platform.adapter.persistence` |
-| Model providers (Anthropic, OpenAI, …) | `platform.adapter.model` |
-| Tool execution | `platform.adapter.tool` |
-| Event transport | `platform.adapter.event` |
-| MCP integration | `platform.adapter.mcp` |
-| REST / OpenAPI | future (issue #4) |
-
-See also the domain library [ARCHITECTURE.md](https://github.com/FlossWare/flossware-agent/blob/main/ARCHITECTURE.md).
+| Persistence (PostgreSQL, …) | `platform.adapter.persistence` (future) |
+| Model providers | `platform.adapter.model` (future) |
+| Tool execution | `platform.adapter.tool` (future) |
+| Event transport | `platform.adapter.event` (future) |
+| MCP integration | `platform.adapter.mcp` (future) |
+| REST / OpenAPI | future |
 
 ## Dependency direction
-
-Dependencies point **inward** toward domain contracts:
 
 1. Adapters implement `org.flossware.agent.port.*`.
 2. Runtime depends on ports and domain types, not on adapter implementations.
 3. Domain library has zero dependency on this platform.
+4. Composition root only requires ports used by implemented operations.
 
-## Runtime coordination (target flow)
+## Runtime coordination (foundation)
 
 ```text
-Session → Interaction → Context → ModelProvider → ToolExecutor → DomainEvents → persistence
+registerAgent → openSession → beginInteraction → appendUserMessage → completeInteraction
 ```
 
-The foundation provides session/interaction lifecycle coordination and context
-assembly. Model/tool turn execution is deferred.
+Context assembly is available for a future turn-execution step. Model/tool invocation
+is deferred.
 
 ## Principles
 
-- Do not mutate domain objects in place; use domain transition methods.
+- Domain transition methods are authoritative for state changes.
 - Do not bypass repository ports.
 - Do not introduce a second domain model.
 - Infrastructure SDKs stay in adapter packages only.
-- Databases, Redis, and MCP are implementations, not architectural requirements.
+- Configuration must not become a free-form junk drawer for deployment secrets.
 
 ## Initial deployment
 
