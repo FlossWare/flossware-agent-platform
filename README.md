@@ -1,53 +1,66 @@
 # FlossWare Agent Platform
 
-The concrete, persistent runtime platform built on [`flossware-agent`](https://github.com/FlossWare/flossware-agent).
+The concrete runtime platform built on [`flossware-agent`](https://github.com/FlossWare/flossware-agent).
 
 ## Purpose
 
-This project provides the services, APIs, persistence, event processing, model/tool integrations, and deployment needed to operate persistent AI agents.
+Provides runtime orchestration and (later) adapters/APIs to operate persistent AI agents.
+Domain types and ports come from `flossware-agent`; this repository does **not**
+redefine Agent, Session, Interaction, Memory, Task, Model, Tool, or Event.
 
 ## Architectural position
 
 ```text
                  flossware-agent
-              reusable contracts
-                       │
-                       ▼
+              domain + ports
+                       |
+                       v
           flossware-agent-platform
-                       │
-        ┌──────────────┼──────────────┐
-        ▼              ▼              ▼
-      REST            MCP           workers
-        │              │              │
-        └──────────────┼──────────────┘
-                       ▼
-                    adapters
-          ┌────────────┼────────────┐
-          ▼            ▼            ▼
-     PostgreSQL      Redis       OrientDB
+              runtime + adapters
+                       |
+        +--------------+--------------+
+        v              v              v
+      REST*          MCP*          workers*
+        |              |              |
+        +--------------+--------------+
+                       v
+                    adapters*
+          (PostgreSQL, Redis, providers, ...)
+
+* planned — not implemented in the foundation
 ```
 
-The technologies shown above are implementations, not architectural requirements.
+## Versioning
 
-## Core responsibilities
+FlossWare projects use **X.Y** versions only (no `X.Y.Z`, no `-SNAPSHOT`), as enforced by
+[`build-tools`](https://github.com/FlossWare/build-tools).
 
-- Durable agent sessions
-- Interaction history
-- Memory lifecycle and recall
-- Task/work execution
-- Model/provider integration
-- Tool integration
-- REST APIs
-- MCP integration
-- Event-driven processing
-- Persistence and storage adapters
-- Authentication/authorization boundaries
-- Observability
+This project is **1.0**. It depends on released `org.flossware:flossware-agent:1.0`
+from the FlossWare PackageCloud repository.
 
-## Deployment
+## Build
 
-The initial deployment target is `aio-01`. The hostname is a deployment detail, not part of the platform API or domain model.
+Requires JDK 21+.
+
+```bash
+mvn clean verify
+```
+
+Dependencies resolve from [PackageCloud FlossWare Java](https://packagecloud.io/flossware/java)
+(`https://packagecloud.io/flossware/java/maven2/`).
+
+## Package layout
+
+```text
+org.flossware.agent.platform
+├── config       PlatformConfiguration
+├── context      ContextAssembler
+├── runtime      AgentRuntime, PlatformServices
+└── adapter      persistence | model | tool | event | mcp  (boundaries only)
+```
 
 ## Status
 
-Early architecture phase. See GitHub issues for the implementation sequence.
+Foundation phase: project structure, dependency on released `flossware-agent`, session/
+interaction runtime boundary, context assembly, adapter package markers, and tests.
+See GitHub issues for next steps.
